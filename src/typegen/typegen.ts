@@ -247,7 +247,7 @@ function generateMethodForClientOperation(
 const escapeTypeName = (name: string) => {
   return name
     .replace(/\[\]/g, "Array") // handle this special case more semantically
-    .replace(/[^\p{L}\p{N}\$]+/gu, "_") // replace invalid characters with underscores
+    .replace(/[^\p{L}\p{N}_\$]+/gu, "_") // replace invalid characters with underscores
     .replace(/^\d+/g, "_"); // replace leading digits with underscores
 }
 
