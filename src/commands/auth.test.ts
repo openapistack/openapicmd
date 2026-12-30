@@ -7,11 +7,11 @@ import { resourcePath } from '../__tests__/test-utils';
 
 describe('auth', () => {
   beforeEach(() => {
-    fs.unlink(CONFIG_FILENAME, (_err) => null);
+    fs.rmSync(CONFIG_FILENAME, { force: true });
   });
 
   afterEach(() => {
-    fs.unlink(CONFIG_FILENAME, (_err) => null);
+    fs.rmSync(CONFIG_FILENAME, { force: true });
   });
 
   test

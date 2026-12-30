@@ -8,11 +8,11 @@ import { resourcePath, testDefinition } from '../__tests__/test-utils';
 
 describe('load', () => {
   beforeEach(() => {
-    fs.unlink(CONFIG_FILENAME, (_err) => null);
+    fs.rmSync(CONFIG_FILENAME, { force: true });
   });
 
   afterEach(() => {
-    fs.unlink(CONFIG_FILENAME, (_err) => null);
+    fs.rmSync(CONFIG_FILENAME, { force: true });
   });
 
   test
