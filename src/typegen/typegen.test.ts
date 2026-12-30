@@ -1,14 +1,33 @@
 import * as path from 'path';
+import * as ts from 'typescript';
 import { generateTypesForDocument } from './typegen';
 import { parseDefinition } from '../common/definition';
 
 const examplePetAPIYAML = path.join(__dirname, '..', '..', '__tests__', 'resources', 'example-pet-api.openapi.yml');
+
+// type checks source code under strict mode and returns any errors
+const typeCheck = (source: string): string[] => {
+  const fileName = path.join(__dirname, '__typecheck__.ts');
+  const options: ts.CompilerOptions = { strict: true, noEmit: true, skipLibCheck: true, types: ['node'] };
+  const host = ts.createCompilerHost(options);
+  const { getSourceFile, fileExists } = host;
+  host.fileExists = (name) => name === fileName || fileExists(name);
+  host.getSourceFile = (name, languageVersion, ...args) =>
+    name === fileName
+      ? ts.createSourceFile(name, source, languageVersion)
+      : getSourceFile(name, languageVersion, ...args);
+
+  return ts
+    .getPreEmitDiagnostics(ts.createProgram([fileName], options, host))
+    .map(({ messageText }) => ts.flattenDiagnosticMessageText(messageText, '\n'));
+};
 
 describe('generateTypesForDocument', () => {
   let clientImports: string;
   let schemaTypes: string;
   let clientOperationTypes: string;
   let aliases: string;
+  let backendTypes: string;
 
   beforeAll(async () => {
     const document = await parseDefinition({ definition: examplePetAPIYAML });
@@ -20,6 +39,7 @@ describe('generateTypesForDocument', () => {
     schemaTypes = types.schemaTypes;
     clientOperationTypes = types.clientOperationTypes;
     aliases = types.rootLevelAliases;
+    backendTypes = [types.backendImports, types.schemaTypes, types.backendOperationTypes].join('\n');
   });
 
   describe('schema types', () => {
@@ -85,6 +105,36 @@ describe('generateTypesForDocument', () => {
 
     test('exports a Client', async () => {
       expect(clientOperationTypes).toMatch('export type Client =');
+    });
+  });
+
+  describe('backend operation handler types', () => {
+    const checkHandler = (handler: string) =>
+      typeCheck(
+        [
+          backendTypes,
+          'interface Req { url: string }',
+          'interface Res { json(body: any): Res }',
+          `export const handler: ${handler};`,
+        ].join('\n'),
+      );
+
+    test('OperationHandler accepts handlers with annotated handler args', () => {
+      expect(
+        checkHandler(`OperationHandler<'getPetById'> = async (c, req: Req, res: Res) => res.json(c.request.params.id)`),
+      ).toEqual([]);
+    });
+
+    test('OperationHandler infers handler args from HandlerArgs', () => {
+      expect(
+        checkHandler(`OperationHandler<'getPetById', [Req, Res]> = async (c, req, res) => res.json(req.url)`),
+      ).toEqual([]);
+    });
+
+    test('OperationHandler rejects handler args conflicting with HandlerArgs', () => {
+      expect(
+        checkHandler(`OperationHandler<'getPetById', [Req, Res]> = async (c, req: Res) => req.json({})`),
+      ).toEqual([expect.stringContaining('is not assignable to type')]);
     });
   });
 

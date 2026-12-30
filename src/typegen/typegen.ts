@@ -90,7 +90,7 @@ function generateBackendOperationMethodTypes(
     'export type OperationResponse<operationId extends keyof Operations> = Operations[operationId]["response"];',
     'export type HandlerResponse<ResponseBody, ResponseModel = Record<string, any>> = ResponseModel & { _t?: ResponseBody };',
     'export type OperationHandlerResponse<operationId extends keyof Operations> = HandlerResponse<OperationResponse<operationId>>;',
-    'export type OperationHandler<operationId extends keyof Operations, HandlerArgs extends unknown[] = unknown[]> = (...params: [OperationContext<operationId>, ...HandlerArgs]) => Promise<OperationHandlerResponse<operationId>>;',
+    'export type OperationHandler<operationId extends keyof Operations, HandlerArgs extends unknown[] = any[]> = (...params: [OperationContext<operationId>, ...HandlerArgs]) => Promise<OperationHandlerResponse<operationId>>;',
   ].join('\n');
 }
 
