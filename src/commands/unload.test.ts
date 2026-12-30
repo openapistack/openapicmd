@@ -11,7 +11,7 @@ describe('unload', () => {
   });
 
   afterEach(() => {
-    fs.unlink(CONFIG_FILENAME, (_err) => null);
+    fs.rmSync(CONFIG_FILENAME, { force: true });
   });
 
   test
